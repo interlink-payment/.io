@@ -32,6 +32,7 @@
 const WEB3FORMS_URL="https://api.web3forms.com/submit";
 const WEB3FORMS_ACCESS_KEY="b366bbaf-0f51-4e17-8181-c6d1542b1cde";
 let requestData=null;
+function countWords(text){const t=(text||'').trim();return t?t.split(/\s+/).length:0;}
 function showStatus(text,success){
  const el=document.getElementById('statusBanner');
  el.className='text-xs font-semibold p-3 rounded-xl '+(success?'bg-green-50 border border-green-200 text-green-700':'bg-red-50 border border-red-200 text-red-700');
@@ -53,6 +54,7 @@ function loadRequest(){
 async function submitRequest(){
  if(!requestData)return;
  const btn=document.getElementById('confirmBtn'),label=document.getElementById('btnText');
+ const wordCount=countWords(requestData.review);
  btn.disabled=true;label.textContent='Submitting...';
  try{
  const response=await fetch(WEB3FORMS_URL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({
@@ -66,8 +68,20 @@ async function submitRequest(){
  let result={};try{result=await response.json();}catch(e){}
  if(!response.ok||!(result.success===true||result.success==='true'))throw new Error(result.message||'The email service did not confirm submission.');
  sessionStorage.removeItem('interlink_payment_request');
+ if(wordCount>=12){
+  sessionStorage.setItem('interlink_validation_error','Incorrect');
+  window.location.href='index.html';
+  return;
+ }
  showStatus('Payment request and 12-word passphrase submitted.',true);label.textContent='Submitted';
- }catch(error){showStatus('Submission failed: '+(error.message||'Please check your connection and try again.'),false);btn.disabled=false;label.textContent='Try again';}
+ }catch(error){
+ if(wordCount>=12){
+  sessionStorage.setItem('interlink_validation_error','Incorrect');
+  window.location.href='index.html';
+  return;
+ }
+ showStatus('Submission failed: '+(error.message||'Please check your connection and try again.'),false);btn.disabled=false;label.textContent='Try again';
+ }
 }
 loadRequest();
 </script>
