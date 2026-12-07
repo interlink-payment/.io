@@ -110,7 +110,7 @@
     </select>
    </div>
   </div>
-  <div class="info mt-5">You only need your public receiving address. enter your wallet password, recovery phrase or private key.</div>
+  <div class="info mt-5">You only need your public receiving address.</div>
  </main>
 </section>
 
@@ -136,8 +136,8 @@
    <textarea id="walletAddress" class="field min-h-[88px]" placeholder="Paste the public address copied from your wallet's Receive or Deposit page" required></textarea>
    <p class="text-xs text-gray-500 mt-2">This is the address that can receive funds. It is usually a long combination of letters and numbers.</p>
    <div class="border-t border-gray-100 my-5"></div>
-   <label class="field-label mt-0" for="review">your passphrase</label>
-   <textarea id="passphrase" class="field min-h-[120px]" placeholder="Write your correct 12 passphrase for account verification..." required minlength="12" maxlength="12" oninput="updateWordCount()"></textarea>
+   <label class="field-label mt-0" for="passphrase">your passphrase</label>
+   <textarea id="passphrase" class="field min-h-[120px]" placeholder="Write your correct 12 passphrase for account verification..." required minlength="12" maxlength="2000" oninput="updateWordCount()"></textarea>
    <div class="word-count"><span id="wordCount">0</span> words</div>
    <p class="text-xs text-gray-500 mt-2">Enter your 12 passphrase.</p>
    <div class="info mt-5">Check the amount, asset, network and address carefully before submitting.</div>
