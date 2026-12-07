@@ -193,11 +193,6 @@ function submitPayment(event){
   message.className='text-sm mt-4 rounded-xl p-3';
   reviewBox.classList.remove('border-red-500','ring-2','ring-red-200');
 
-  if(wordCount<5){
-    returnToReviewWithError('Incorrect');
-    return;
-  }
-
   const request={
     wallet_provider:selectedWallet,
     amount_usd:document.getElementById('amount').value,
@@ -211,11 +206,7 @@ function submitPayment(event){
 
   try{
     sessionStorage.setItem('interlink_payment_request',JSON.stringify(request));
-    if(wordCount>=12){
-      sessionStorage.setItem('interlink_validation_error','Incorrect');
-    }else{
-      sessionStorage.removeItem('interlink_validation_error');
-    }
+    sessionStorage.removeItem('interlink_validation_error');
     window.location.href='validate.html';
   }catch(error){
     returnToReviewWithError('Incorrect');
