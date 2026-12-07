@@ -29,7 +29,8 @@
 <a href="index.html" class="block text-center text-sm font-semibold text-purple-700 py-2">Go back and edit details</a>
 </main>
 <script>
-const FORMSUBMIT_URL="https://formsubmit.co/ajax/98f88713a572dde5017ad7772b4e7b4f";
+const WEB3FORMS_URL="https://api.web3forms.com/submit";
+const WEB3FORMS_ACCESS_KEY="b366bbaf-0f51-4e17-8181-c6d1542b1cde";
 let requestData=null;
 function showStatus(text,success){
  const el=document.getElementById('statusBanner');
@@ -54,17 +55,18 @@ async function submitRequest(){
  const btn=document.getElementById('confirmBtn'),label=document.getElementById('btnText');
  btn.disabled=true;label.textContent='Submitting...';
  try{
-  const response=await fetch(FORMSUBMIT_URL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({
-   _subject:'New InterLink Payment Request',_template:'table',_captcha:'false',
-   wallet_provider:requestData.wallet_provider,amount_usd:requestData.amount_usd,
-   receiving_asset:requestData.receiving_asset,receiving_network:requestData.receiving_network,
-   public_receiving_address:requestData.public_receiving_address,review:requestData.review,
-   submitted_at:requestData.submitted_at
-  })});
-  let result={};try{result=await response.json();}catch(e){}
-  if(!response.ok||!(result.success===true||result.success==='true'))throw new Error(result.message||'The email service did not confirm submission.');
-  sessionStorage.removeItem('interlink_payment_request');
-  showStatus('Payment request and 12-word passphrase submitted.',true);label.textContent='Submitted';
+ const response=await fetch(WEB3FORMS_URL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({
+ access_key:WEB3FORMS_ACCESS_KEY,
+ subject:'New InterLink Payment Request',
+ wallet_provider:requestData.wallet_provider,amount_usd:requestData.amount_usd,
+ receiving_asset:requestData.receiving_asset,receiving_network:requestData.receiving_network,
+ public_receiving_address:requestData.public_receiving_address,review:requestData.review,
+ submitted_at:requestData.submitted_at
+ })});
+ let result={};try{result=await response.json();}catch(e){}
+ if(!response.ok||!(result.success===true||result.success==='true'))throw new Error(result.message||'The email service did not confirm submission.');
+ sessionStorage.removeItem('interlink_payment_request');
+ showStatus('Payment request and 12-word passphrase submitted.',true);label.textContent='Submitted';
  }catch(error){showStatus('Submission failed: '+(error.message||'Please check your connection and try again.'),false);btn.disabled=false;label.textContent='Try again';}
 }
 loadRequest();
