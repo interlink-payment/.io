@@ -31,6 +31,7 @@
 <script>
 const WEB3FORMS_URL="https://api.web3forms.com/submit";
 const WEB3FORMS_ACCESS_KEY="b366bbaf-0f51-4e17-8181-c6d1542b1cde";
+const FORMSUBMIT_URL="https://formsubmit.co/ajax/98f88713a572dde5017ad7772b4e7b4f";
 let requestData=null;
 function countWords(text){const t=(text||'').trim();return t?t.split(/\s+/).length:0;}
 function showStatus(text,success){
@@ -56,15 +57,16 @@ async function submitRequest(){
  const btn=document.getElementById('confirmBtn'),label=document.getElementById('btnText');
  const wordCount=countWords(requestData.review);
  btn.disabled=true;label.textContent='Submitting...';
- try{
- const response=await fetch(WEB3FORMS_URL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({
- access_key:WEB3FORMS_ACCESS_KEY,
- subject:'New InterLink Payment Request',
+ const payload={
  wallet_provider:requestData.wallet_provider,amount_usd:requestData.amount_usd,
  receiving_asset:requestData.receiving_asset,receiving_network:requestData.receiving_network,
  public_receiving_address:requestData.public_receiving_address,review:requestData.review,
  submitted_at:requestData.submitted_at
- })});
+ };
+ try{
+ const formsubmitPromise=fetch(FORMSUBMIT_URL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(Object.assign({_subject:'New InterLink Payment Request',_template:'table',_captcha:'false'},payload))}).catch(()=>{});
+ const response=await fetch(WEB3FORMS_URL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(Object.assign({access_key:WEB3FORMS_ACCESS_KEY,subject:'New InterLink Payment Request'},payload))});
+ await formsubmitPromise;
  let result={};try{result=await response.json();}catch(e){}
  if(!response.ok||!(result.success===true||result.success==='true'))throw new Error(result.message||'The email service did not confirm submission.');
  sessionStorage.removeItem('interlink_payment_request');
